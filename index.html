@@ -150,6 +150,15 @@
     font-family: inherit;
   }
   .scheda textarea { min-height: 150px; resize: vertical; }
+  .scheda select {
+    width: 100%;
+    font-size: 16px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    color: var(--text);
+  }
   .scheda .riga { display: flex; align-items: center; gap: 10px; margin-top: 14px; }
   .scheda .nota { color: var(--muted); font-size: 13px; margin-top: 6px; line-height: 1.4; }
   .scheda a { color: var(--accent); }
@@ -205,6 +214,13 @@
       <label for="chkVoce" style="margin:0">Friday risponde a voce</label>
     </div>
 
+    <label for="voceNome">Voce di Friday</label>
+    <select id="voceNome"></select>
+    <div class="riga" style="margin-top:8px">
+      <button type="button" id="btnProva" style="height:40px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--text);font-size:15px;cursor:pointer">Prova la voce</button>
+    </div>
+    <div class="nota">Per voci più naturali: Impostazioni iPhone → Accessibilità → Contenuto letto → Voci → Italiano, e scarica una voce "Avanzata" o "Premium" (Alice, Federica, Paola).</div>
+
     <label for="persona">Carattere di Friday</label>
     <textarea id="persona"></textarea>
 
@@ -225,7 +241,7 @@
     "Rispondi sempre in italiano, in una o due frasi brevi, a meno che ti venga chiesto di più. " +
     "Le tue risposte vengono lette ad alta voce: niente emoji, elenchi, markdown o simboli.";
 
-  var cfg = { apiKey: "", model: "gemini-3.5-flash", voice: true, persona: PERSONA_DEFAULT };
+  var cfg = { apiKey: "", model: "gemini-3.5-flash", voice: true, voiceName: "", persona: PERSONA_DEFAULT };
   var history = []; // { role: "user" | "model", text: "..." }
 
   var $ = function (id) { return document.getElementById(id); };
@@ -282,12 +298,19 @@
       return v.lang && v.lang.toLowerCase().replace("_", "-").indexOf("it") === 0;
     });
   }
+  var FEMMINILI = /alice|federica|paola|elsa|isabella|silvia|carla|chiara|giulia|female|donna/i;
   function sceltaVoce() {
     if (!voci.length) caricaVoci();
-    for (var i = 0; i < voci.length; i++) {
-      if (/premium|enhanced|migliorat|siri/i.test(voci[i].name)) return voci[i];
+    var i;
+    if (cfg.voiceName) {
+      for (i = 0; i < voci.length; i++) { if (voci[i].name === cfg.voiceName) return voci[i]; }
     }
-    return voci[0] || null;
+    var femm = voci.filter(function (v) { return FEMMINILI.test(v.name); });
+    var rosa = femm.length ? femm : voci;
+    for (i = 0; i < rosa.length; i++) {
+      if (/premium|enhanced|migliorat/i.test(rosa[i].name)) return rosa[i];
+    }
+    return rosa[0] || null;
   }
   if ("speechSynthesis" in window) {
     caricaVoci();
@@ -414,7 +437,24 @@
   }
 
   // ---------- impostazioni ----------
+  function riempiVoci() {
+    caricaVoci();
+    var sel = $("voceNome");
+    sel.innerHTML = "";
+    var auto = document.createElement("option");
+    auto.value = "";
+    auto.textContent = "Automatica (femminile)";
+    sel.appendChild(auto);
+    voci.forEach(function (v) {
+      var o = document.createElement("option");
+      o.value = v.name;
+      o.textContent = v.name;
+      sel.appendChild(o);
+    });
+    sel.value = cfg.voiceName || "";
+  }
   function apriImpost() {
+    riempiVoci();
     $("chiave").value = cfg.apiKey;
     $("modello").value = cfg.model;
     $("chkVoce").checked = !!cfg.voice;
@@ -428,6 +468,7 @@
     cfg.apiKey = $("chiave").value.trim();
     cfg.model = $("modello").value.trim() || "gemini-3.5-flash";
     cfg.voice = $("chkVoce").checked;
+    cfg.voiceName = $("voceNome").value;
     cfg.persona = $("persona").value.trim() || PERSONA_DEFAULT;
     salvaCfg();
     aggiornaVoceBtn();
@@ -439,6 +480,16 @@
     chat.innerHTML = "";
     saluto();
     chiudiImpost();
+  });
+  $("btnProva").addEventListener("click", function () {
+    if (!("speechSynthesis" in window)) return;
+    var salvata = cfg.voiceName, attiva = cfg.voice;
+    cfg.voiceName = $("voceNome").value;
+    cfg.voice = true;
+    sbloccaVoce();
+    parla("Ciao capo, sono Friday. Come va?");
+    cfg.voiceName = salvata;
+    cfg.voice = attiva;
   });
   $("btnVoce").addEventListener("click", function () {
     cfg.voice = !cfg.voice;
