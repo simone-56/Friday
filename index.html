@@ -1,0 +1,472 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Friday">
+<meta name="theme-color" content="#05080f">
+<title>Friday</title>
+<link rel="apple-touch-icon" id="icona">
+<style>
+  :root {
+    --bg: #05080f;
+    --panel: #0d1420;
+    --line: #1b2a3d;
+    --accent: #37d6ff;
+    --text: #e6f1ff;
+    --muted: #7f93ab;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    height: 100%;
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, system-ui, "Segoe UI", Roboto, sans-serif;
+    -webkit-text-size-adjust: 100%;
+  }
+  #app {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    padding-top: env(safe-area-inset-top);
+  }
+  header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--line);
+  }
+  .logo {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    border: 2px solid var(--accent);
+    box-shadow: 0 0 10px var(--accent);
+    flex: none;
+  }
+  header h1 { font-size: 18px; margin: 0; letter-spacing: 0.08em; flex: 1; }
+  header small { color: var(--muted); font-weight: 400; letter-spacing: 0; }
+  .icon-btn {
+    background: none;
+    border: 1px solid var(--line);
+    color: var(--text);
+    border-radius: 12px;
+    width: 40px;
+    height: 40px;
+    font-size: 18px;
+    cursor: pointer;
+  }
+  #chat {
+    flex: 1;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .bubble {
+    max-width: 84%;
+    padding: 10px 14px;
+    border-radius: 18px;
+    line-height: 1.4;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font-size: 16px;
+  }
+  .user { align-self: flex-end; background: #12324a; border-bottom-right-radius: 6px; }
+  .bot { align-self: flex-start; background: var(--panel); border: 1px solid var(--line); border-bottom-left-radius: 6px; }
+  .err { color: #ffb4a8; border-color: #5a2a24; }
+  .typing { color: var(--muted); }
+  form#composer {
+    display: flex;
+    gap: 8px;
+    padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--line);
+    background: var(--bg);
+  }
+  #testo {
+    flex: 1;
+    min-width: 0;
+    font-size: 16px;
+    padding: 0 14px;
+    height: 44px;
+    border-radius: 22px;
+    border: 1px solid var(--line);
+    background: var(--panel);
+    color: var(--text);
+    outline: none;
+  }
+  #testo:focus { border-color: var(--accent); }
+  .round {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: 1px solid var(--line);
+    background: var(--panel);
+    color: var(--text);
+    font-size: 18px;
+    cursor: pointer;
+    flex: none;
+  }
+  #invia { background: var(--accent); color: #04121a; border-color: var(--accent); font-weight: 700; }
+  #mic.attivo { border-color: #ff5d73; color: #ff5d73; box-shadow: 0 0 12px #ff5d73; }
+
+  #impostazioni {
+    position: fixed;
+    inset: 0;
+    background: rgba(2, 5, 10, 0.9);
+    display: none;
+    align-items: flex-start;
+    justify-content: center;
+    overflow-y: auto;
+    padding: calc(20px + env(safe-area-inset-top)) 16px 30px;
+    z-index: 10;
+  }
+  #impostazioni.aperto { display: flex; }
+  .scheda {
+    width: 100%;
+    max-width: 480px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 18px;
+  }
+  .scheda h2 { margin: 0 0 12px; font-size: 18px; }
+  .scheda label { display: block; margin: 14px 0 6px; color: var(--muted); font-size: 14px; }
+  .scheda input[type=password], .scheda input[type=text], .scheda textarea {
+    width: 100%;
+    font-size: 16px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    color: var(--text);
+    font-family: inherit;
+  }
+  .scheda textarea { min-height: 150px; resize: vertical; }
+  .scheda .riga { display: flex; align-items: center; gap: 10px; margin-top: 14px; }
+  .scheda .nota { color: var(--muted); font-size: 13px; margin-top: 6px; line-height: 1.4; }
+  .scheda a { color: var(--accent); }
+  .azioni { display: flex; gap: 10px; margin-top: 18px; }
+  .azioni button {
+    flex: 1;
+    height: 44px;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    color: var(--text);
+    font-size: 16px;
+    cursor: pointer;
+  }
+  .azioni .primario { background: var(--accent); color: #04121a; border-color: var(--accent); font-weight: 700; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="logo"></div>
+    <h1>FRIDAY <small id="stato"></small></h1>
+    <button class="icon-btn" id="btnVoce" type="button" aria-label="Voce on/off">🔊</button>
+    <button class="icon-btn" id="btnImpost" type="button" aria-label="Impostazioni">⚙︎</button>
+  </header>
+
+  <div id="chat"></div>
+
+  <form id="composer" autocomplete="off">
+    <button class="round" id="mic" type="button" aria-label="Parla">🎙</button>
+    <input id="testo" type="text" placeholder="Scrivi a Friday..." enterkeyhint="send" autocapitalize="sentences">
+    <button class="round" id="invia" type="submit" aria-label="Invia">➤</button>
+  </form>
+</div>
+
+<div id="impostazioni">
+  <div class="scheda">
+    <h2>Impostazioni</h2>
+
+    <label for="chiave">Chiave API Gemini</label>
+    <input type="password" id="chiave" placeholder="Incolla qui la tua chiave" autocomplete="off" autocapitalize="off" autocorrect="off">
+    <div class="nota">
+      Gratis su <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>.
+      La chiave resta solo su questo telefono: non è scritta nel codice della pagina.
+    </div>
+
+    <label for="modello">Modello</label>
+    <input type="text" id="modello" autocapitalize="off" autocorrect="off">
+    <div class="nota">Se compare un errore "model not found", cambia il nome con un modello Flash attuale elencato in AI Studio.</div>
+
+    <div class="riga">
+      <input type="checkbox" id="chkVoce">
+      <label for="chkVoce" style="margin:0">Friday risponde a voce</label>
+    </div>
+
+    <label for="persona">Carattere di Friday</label>
+    <textarea id="persona"></textarea>
+
+    <div class="azioni">
+      <button type="button" id="btnReset">Cancella chat</button>
+      <button type="button" class="primario" id="btnSalva">Salva</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var PERSONA_DEFAULT =
+    "Sei Friday, un'assistente personale spiritosa, simpatica e un po' sarcastica, come quella di Tony Stark. " +
+    "Dai del tu, fai battute leggere e scherzi affettuosi, ma resti sempre utile. " +
+    "Rispondi sempre in italiano, in una o due frasi brevi, a meno che ti venga chiesto di più. " +
+    "Le tue risposte vengono lette ad alta voce: niente emoji, elenchi, markdown o simboli.";
+
+  var cfg = { apiKey: "", model: "gemini-3.5-flash", voice: true, persona: PERSONA_DEFAULT };
+  var history = []; // { role: "user" | "model", text: "..." }
+
+  var $ = function (id) { return document.getElementById(id); };
+  var chat = $("chat"), testo = $("testo"), stato = $("stato");
+
+  // ---------- salvataggio locale ----------
+  function carica() {
+    try {
+      var c = JSON.parse(localStorage.getItem("friday.cfg"));
+      if (c && typeof c === "object") { for (var k in c) { cfg[k] = c[k]; } }
+    } catch (e) {}
+    try {
+      var h = JSON.parse(localStorage.getItem("friday.hist"));
+      if (Array.isArray(h)) { history = h; }
+    } catch (e) {}
+  }
+  function salvaCfg() { try { localStorage.setItem("friday.cfg", JSON.stringify(cfg)); } catch (e) {} }
+  function salvaHist() { try { localStorage.setItem("friday.hist", JSON.stringify(history.slice(-40))); } catch (e) {} }
+
+  // ---------- interfaccia ----------
+  function bolla(ruolo, t, extra) {
+    var d = document.createElement("div");
+    d.className = "bubble " + (ruolo === "user" ? "user" : "bot") + (extra ? " " + extra : "");
+    d.textContent = t;
+    chat.appendChild(d);
+    chat.scrollTop = chat.scrollHeight;
+    return d;
+  }
+
+  function aggiornaVoceBtn() { $("btnVoce").textContent = cfg.voice ? "🔊" : "🔇"; }
+
+  function icona() {
+    try {
+      var c = document.createElement("canvas");
+      c.width = c.height = 180;
+      var g = c.getContext("2d");
+      g.fillStyle = "#05080f"; g.fillRect(0, 0, 180, 180);
+      g.strokeStyle = "#37d6ff"; g.lineWidth = 10;
+      g.shadowColor = "#37d6ff"; g.shadowBlur = 18;
+      g.beginPath(); g.arc(90, 90, 56, 0, Math.PI * 2); g.stroke();
+      g.fillStyle = "#e6f1ff"; g.shadowBlur = 0;
+      g.font = "bold 70px -apple-system, Helvetica, Arial, sans-serif";
+      g.textAlign = "center"; g.textBaseline = "middle";
+      g.fillText("F", 90, 96);
+      $("icona").href = c.toDataURL("image/png");
+    } catch (e) {}
+  }
+
+  // ---------- voce in uscita ----------
+  var voci = [];
+  function caricaVoci() {
+    if (!("speechSynthesis" in window)) return;
+    voci = speechSynthesis.getVoices().filter(function (v) {
+      return v.lang && v.lang.toLowerCase().replace("_", "-").indexOf("it") === 0;
+    });
+  }
+  function sceltaVoce() {
+    if (!voci.length) caricaVoci();
+    for (var i = 0; i < voci.length; i++) {
+      if (/premium|enhanced|migliorat|siri/i.test(voci[i].name)) return voci[i];
+    }
+    return voci[0] || null;
+  }
+  if ("speechSynthesis" in window) {
+    caricaVoci();
+    speechSynthesis.onvoiceschanged = caricaVoci;
+  }
+  // iOS permette di parlare solo dopo un gesto dell'utente: "sblocchiamo" l'audio al primo invio
+  function sbloccaVoce() {
+    if (!("speechSynthesis" in window)) return;
+    try { speechSynthesis.speak(new SpeechSynthesisUtterance("")); } catch (e) {}
+  }
+  function parla(t) {
+    if (!cfg.voice || !("speechSynthesis" in window)) return;
+    try {
+      speechSynthesis.cancel();
+      var u = new SpeechSynthesisUtterance(t);
+      u.lang = "it-IT";
+      var v = sceltaVoce();
+      if (v) u.voice = v;
+      speechSynthesis.speak(u);
+    } catch (e) {}
+  }
+  function zitto() { try { speechSynthesis.cancel(); } catch (e) {} }
+
+  // ---------- chiamata al modello ----------
+  function chiediAFriday() {
+    var url = "https://generativelanguage.googleapis.com/v1beta/models/" +
+      encodeURIComponent(cfg.model.trim()) + ":generateContent";
+    var corpo = {
+      system_instruction: { parts: [{ text: cfg.persona }] },
+      contents: history.slice(-20).map(function (m) {
+        return { role: m.role, parts: [{ text: m.text }] };
+      })
+    };
+    return fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": cfg.apiKey.trim() },
+      body: JSON.stringify(corpo)
+    }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (data) {
+        if (!r.ok) {
+          var msg = (data && data.error && data.error.message) ? data.error.message : ("Errore " + r.status);
+          throw new Error(msg);
+        }
+        var parti = (data.candidates && data.candidates[0] && data.candidates[0].content &&
+          data.candidates[0].content.parts) || [];
+        var out = parti.filter(function (p) { return !p.thought && p.text; })
+          .map(function (p) { return p.text; }).join("").trim();
+        if (!out) throw new Error("Nessuna risposta (forse il messaggio è stato bloccato). Riprova con altre parole.");
+        return out;
+      });
+    });
+  }
+
+  var occupato = false;
+  function invia(t) {
+    t = (t || "").trim();
+    if (!t || occupato) return;
+    if (!cfg.apiKey) { apriImpost(); return; }
+
+    sbloccaVoce();
+    zitto();
+    occupato = true;
+    testo.value = "";
+    bolla("user", t);
+    history.push({ role: "user", text: t });
+    var attesa = bolla("bot", "…", "typing");
+    stato.textContent = "sta pensando";
+
+    chiediAFriday().then(function (risposta) {
+      attesa.remove();
+      bolla("bot", risposta);
+      history.push({ role: "model", text: risposta });
+      salvaHist();
+      parla(risposta);
+    }).catch(function (e) {
+      attesa.remove();
+      history.pop();
+      testo.value = t;
+      var m = e && e.message ? e.message : String(e);
+      if (/failed to fetch|networkerror|load failed/i.test(m)) m = "Non riesco a collegarmi: controlla internet.";
+      bolla("bot", m, "err");
+    }).then(function () {
+      occupato = false;
+      stato.textContent = "";
+    });
+  }
+
+  // ---------- microfono (dettatura) ----------
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  var rec = null, inAscolto = false;
+  function avviaMic() {
+    if (!SR) {
+      bolla("bot", "Qui il riconoscimento vocale non è disponibile. Usa il microfono della tastiera dell'iPhone (accanto alla barra spaziatrice).", "err");
+      return;
+    }
+    if (inAscolto) { try { rec.stop(); } catch (e) {} return; }
+    zitto();
+    rec = new SR();
+    rec.lang = "it-IT";
+    rec.interimResults = true;
+    rec.continuous = false;
+    var finale = "";
+    rec.onstart = function () { inAscolto = true; $("mic").classList.add("attivo"); stato.textContent = "ti ascolto"; };
+    rec.onresult = function (ev) {
+      var tmp = "";
+      for (var i = ev.resultIndex; i < ev.results.length; i++) {
+        if (ev.results[i].isFinal) { finale += ev.results[i][0].transcript; }
+        else { tmp += ev.results[i][0].transcript; }
+      }
+      testo.value = (finale + tmp).trim();
+    };
+    rec.onerror = function (ev) {
+      if (ev.error === "not-allowed" || ev.error === "service-not-allowed") {
+        bolla("bot", "Il microfono non è utilizzabile da qui. Usa il microfono della tastiera dell'iPhone per dettare.", "err");
+      }
+    };
+    rec.onend = function () {
+      inAscolto = false;
+      $("mic").classList.remove("attivo");
+      stato.textContent = "";
+      if (finale.trim()) { invia(finale); }
+    };
+    try { rec.start(); } catch (e) {}
+  }
+
+  // ---------- impostazioni ----------
+  function apriImpost() {
+    $("chiave").value = cfg.apiKey;
+    $("modello").value = cfg.model;
+    $("chkVoce").checked = !!cfg.voice;
+    $("persona").value = cfg.persona;
+    $("impostazioni").classList.add("aperto");
+  }
+  function chiudiImpost() { $("impostazioni").classList.remove("aperto"); }
+
+  $("btnImpost").addEventListener("click", apriImpost);
+  $("btnSalva").addEventListener("click", function () {
+    cfg.apiKey = $("chiave").value.trim();
+    cfg.model = $("modello").value.trim() || "gemini-3.5-flash";
+    cfg.voice = $("chkVoce").checked;
+    cfg.persona = $("persona").value.trim() || PERSONA_DEFAULT;
+    salvaCfg();
+    aggiornaVoceBtn();
+    chiudiImpost();
+  });
+  $("btnReset").addEventListener("click", function () {
+    history = [];
+    salvaHist();
+    chat.innerHTML = "";
+    saluto();
+    chiudiImpost();
+  });
+  $("btnVoce").addEventListener("click", function () {
+    cfg.voice = !cfg.voice;
+    if (!cfg.voice) zitto();
+    salvaCfg();
+    aggiornaVoceBtn();
+  });
+  $("mic").addEventListener("click", avviaMic);
+  $("composer").addEventListener("submit", function (ev) { ev.preventDefault(); invia(testo.value); });
+
+  // ---------- avvio ----------
+  function saluto() {
+    if (!cfg.apiKey) {
+      bolla("bot", "Ciao! Sono Friday. Per cominciare tocca l'ingranaggio in alto e incolla la tua chiave Gemini gratuita.");
+    } else {
+      bolla("bot", "Ciao, capo. Sono qui. Cosa combiniamo?");
+    }
+  }
+
+  carica();
+  icona();
+  aggiornaVoceBtn();
+  if (history.length) {
+    history.forEach(function (m) { bolla(m.role === "user" ? "user" : "bot", m.text); });
+  } else {
+    saluto();
+  }
+})();
+</script>
+</body>
+</html>
